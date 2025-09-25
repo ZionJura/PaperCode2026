@@ -1,9 +1,7 @@
-# %%
-from gen_meta import *
+# -*- coding: utf-8 -*-
 
-# %%
+from gen_meta import *
 def gen_extreme_task(length=None, ts_num=1, lan='en'):
-    output_text = ''
     if ts_num == 1:
         if length is None:
             length = random.choice([64, 128, 256, 336, 512])
@@ -28,15 +26,10 @@ def gen_extreme_task(length=None, ts_num=1, lan='en'):
             'min': float(np.min(func)),
             'max': float(np.max(func))
         }
-        if lan == 'zh':
-            output_text = f'该时间序列的最小值为 {answer["min"]:.2f}，最大值为 {answer["max"]:.2f}。'
-        else :
-            output_text = f'The minimum value of the time series is {answer["min"]:.2f}, and the maximum value is {answer["max"]:.2f}.'
         return {
             'question': input_text,
             'answer': answer,
             'input': input_text+input_format,
-            'output': output_text,
             'timeseries': [func.tolist()],
         }
     else :
@@ -64,30 +57,17 @@ def gen_extreme_task(length=None, ts_num=1, lan='en'):
             input_text += ', '.join([f'Time series {i+1} is a time series of length {length} <ts><ts/>' for i in range(ts_num)]) + '. Please find the minimum and maximum values of each time series in order.'
             input_format = f'The answer format is: The minimum value of time series i is xxx, and the maximum value is xxx.'
         answer = {}
-        output_text = f'根据相关信息，所问的最小值和最大值依次为:\n'
-        if lan == 'en':
-            output_text = f'According to the relevant information, the minimum and maximum values are as follows:\n'
         for t in range(ts_num):
             answer[f'ts_{t+1}'] = {
                 'min': float(np.min(ts_list[t])),
                 'max': float(np.max(ts_list[t]))
             }
-            output_text += f'时间序列{t+1}的最小值为 {answer[f"ts_{t+1}"]["min"]:.2f}，最大值为 {answer[f"ts_{t+1}"]["max"]:.2f}。\n'
-            if lan == 'en':
-                output_text += f'The minimum value of time series {t+1} is {answer[f"ts_{t+1}"]["min"]:.2f}, and the maximum value is {answer[f"ts_{t+1}"]["max"]:.2f}.\n'
         return {
             'question': input_text,
             'answer': answer,
             'timeseries': [ts.tolist() for ts in ts_list],
-            'input': input_text+input_format,
-            'output': output_text
+            'input': input_text+input_format
         }
-# 测试上述函数
-qa_example = gen_extreme_task(length=96, ts_num=1)
-print(qa_example['input'])
-print(qa_example['output'])
-visual_func(len(qa_example['timeseries'][0]), [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']]) 
-#visual_timeseries(96, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])
 import json, os
 if not os.path.exists('./datasets/'):
     os.makedirs('./datasets/')
@@ -99,7 +79,7 @@ for i in range(100):
 json.dump(uni_extreme_qa, open('./datasets/uni_extreme_task_eval.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
 json.dump(multi_extreme_qa, open('./datasets/multi_extreme_task_eval.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
 
-# %%
+
 import numpy as np
 import random
 
@@ -210,11 +190,9 @@ def gen_change_point(length=None, ts_num=1, ts_change_num=1, lan='en'):
         ts = np.round(ts, 3)
         input_text = f'已知有一条长度为 {length} 的时间序列<ts><ts/>，请回答以下问题。请问该时间序列中是否存在变化点？如果存在，变化点在第几个点？'
         input_format = f'如果存在变化点，回答格式为：该时序存在趋势变化点，变化点为第 i 个点。 否则回答：该时序整体趋势一致，不存在变化点。无需考虑每个时间段的具体趋势，直接回答变点信息。'
-        output_text = f'该时序存在趋势变化点，变化点为第 {", ".join(str(idx + 1) for idx in change_idx_list)} 个点。' if len(change_idx_list) > 0 else '该时序整体趋势一致，不存在趋势变化点。'
         if lan == 'en':
             input_text = f'Given a time series of length {length} <ts><ts/>, please answer the following question. Does the time series have change points? If so, at which points?'
             input_format = f'If there are change points, the answer format is: The time series has trend change points, and the change points are at the i-th points. Otherwise, answer: The overall trend of the time series is consistent, and there are no change points. There is no need to consider the specific trends of each time period, just answer the change point information.'
-            output_text = f'The time series has trend change points, and the change points are at the {", ".join(str(idx + 1) for idx in change_idx_list)} points.' if len(change_idx_list) > 0 else 'The overall trend of the time series is consistent, and there are no trend change points.'
         answer = {
             'has_change_point': len(change_idx_list) > 0,
             "change_points": [idx + 1 for idx in change_idx_list]  # 从1开始计数
@@ -224,7 +202,6 @@ def gen_change_point(length=None, ts_num=1, ts_change_num=1, lan='en'):
             'answer': answer,
             'timeseries': [ts.tolist()],
             'input': input_text + input_format,
-            'output': output_text,
             'meta': {
                 'segment_trend_list': [(idx + 1, trend_desc[trend]) for idx, trend in segment_trend_list]
             }
@@ -232,7 +209,6 @@ def gen_change_point(length=None, ts_num=1, ts_change_num=1, lan='en'):
     else:
         ts_list = []
         answer = {}
-        output_text = '根据相关信息，各时序分析如下：\n'
         input_text = f'已知有多条时间序列，其中'
         input_text += ', '.join([f'时间序列{i+1}为长度{length}的时间序列<ts><ts/>;' for i in range(ts_num)]) + f'。请依次回答每条时间序列中是否存在变化点？如果存在，变化点在第几个点？'
         input_format = f'回答格式为：时间序列i中整体趋势平稳/存在变化点，为第 i 个点。无需考虑每个时间段的具体趋势，直接回答变点信息。'
@@ -282,37 +258,22 @@ def gen_change_point(length=None, ts_num=1, ts_change_num=1, lan='en'):
                     'has_change_point': True,
                     'change_points': [idx + 1 for idx in change_idx_list]
                 }
-                output_text += f'时间序列{t+1}中存在变化点，为第 {change_idx_list[0] + 1} 个点。\n'
-                if lan == 'en':
-                    output_text += f'The overall trend in time series {t+1} is unstable, and there are change points at the {", ".join(str(idx + 1) for idx in change_idx_list)} points.\n'
             else:
                 answer[f'ts_{t+1}'] = {
                     'has_change_point': False,
                     'change_points': []
                 }
-                output_text += f'时间序列{t+1}中整体趋势一致，不存在趋势变化点。\n'
-                if lan == 'en':
-                    output_text += f'The overall trend in time series {t+1} is stable, and there are no trend change points.\n'
 
         return {
-            'question': input_text,
+            'question': input_text + input_format,
             'answer': answer,
             'timeseries': ts_list,
             'input': input_text + input_format,
-            'output': output_text,
             'meta': {
                 'test':''
             }
         }
 
-# Example usage
-qa_example = gen_change_point(length=196, ts_num=1)
-print(qa_example['input'])
-print(qa_example['output'])
-print(qa_example['answer'])
-# Note: visual_func is not defined in the provided code, so it is commented out
-#visual_func(64, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])
-visual_timeseries(196, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])
 import json
 uni_change_point_qa = []
 multi_change_point_qa = []
@@ -323,11 +284,8 @@ json.dump(uni_change_point_qa, open('./datasets/uni_change_point_task_eval.json'
 json.dump(multi_change_point_qa, open('./datasets/multi_change_point_task_eval.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
 
 
-# %%
+
 def gen_trend_task(length=None, ts_num=1, lan='en'):
-    # 趋势任务： 询问时间序列的整体趋势是上升、下降还是平稳
-    # 答案格式为 {"trend": "up"|"down"|"stable"}
-    # 每个时间序列都只有一段非常明显的趋势，保证上升、下降的趋势是显著的（相对length来进行调节，不要出现太长时变化率太小）
     zh_trend = {
         'up' : '上升',
         'down' : '下降',
@@ -354,19 +312,16 @@ def gen_trend_task(length=None, ts_num=1, lan='en'):
         func = np.round(func, 3)
         input_text = f'已知有一条长度为 {length} 的时间序列<ts><ts/>，请回答以下问题。请问该时间序列的整体趋势是上升、下降还是平稳？'
         input_format = f'直接回答：该时序整体趋势为___。(上升、下降、平稳)'
-        output_text = f'该时序整体趋势为{zh_trend[trend_type]}。'
         if lan == 'en':
             input_text = f'Given a time series of length {length} <ts><ts/>, please answer the following question. What is the overall trend of the time series? Is it increasing, decreasing, or stable?'
             input_format = f'Directly answer: The overall trend of the time series is ___. (increasing, decreasing, stable)'
-            output_text = f'The overall trend of the time series is {trend_type}.'
         answer = {
             "trend": trend_type
         }
         return {
-            'question': input_text,
+            'question': input_text+input_format,
             'answer': answer,
             'input': input_text+input_format,
-            'output': output_text,
             'timeseries': func.tolist(),
         }
     else :
@@ -389,33 +344,21 @@ def gen_trend_task(length=None, ts_num=1, lan='en'):
         input_text = f'已知有多条时间序列，其中'
         input_text += ', '.join([f'时间序列{i+1}为长度{length}的时间序列<ts><ts/>;' for i in range(ts_num)]) + f'。请依次回答每条时间序列的整体趋势是上升、下降还是平稳？'
         input_format = f'回答格式为：时间序列i中整体趋势为___。(上升、下降、平稳)'
-        output_text = f'根据相关信息，对各时序分析如下：\n'
         if lan == 'en':
             input_text = f'Given multiple time series, among which '
             input_text += ', '.join([f'Time series {i+1} is a time series of length {length} <ts><ts/>' for i in range(ts_num)]) + f'. Please answer in order what is the overall trend of each time series? Is it increasing, decreasing, or stable?'
             input_format = f'The answer format is: The overall trend in time series i is ___. (increasing, decreasing, stable)'
-            output_text = f'According to the relevant information, the analysis of each time series is as follows:\n'
         answer = {}
         for t in range(ts_num):
             answer[f'ts_{t+1}'] = {
                 "trend": trend_list[t]
             }
-            if lan == 'zh':
-                output_text += f'时间序列{t+1}整体趋势为{zh_trend[trend_list[t]]}。\n'
-            if lan == 'en':
-                output_text += f'The overall trend in time series {t+1} is {zh_trend[trend_list[t]]}.\n'
         return {
             'question': input_text,
             'answer': answer,
             'timeseries': [ts.tolist() for ts in ts_list],
-            'input': input_text+input_format,
-            'output': output_text
+            'input': input_text+input_format
         }
-
-qa_example = gen_trend_task(length=200, ts_num=random.choices([1, -1], [0.5, 0.5])[0])
-print(qa_example['input'])
-print(qa_example['output'])
-visual_func(200, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']]) 
 
 uni_trend_qa = []
 multi_trend_qa = []
@@ -427,7 +370,7 @@ json.dump(uni_trend_qa, open('./datasets/uni_trend_task_eval.json', 'w', encodin
 json.dump(multi_trend_qa, open('./datasets/multi_trend_task_eval.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
         
 
-# %%
+
 def gen_spike_task(length=None, ts_num=1, lan='en'):
     if ts_num == 1:
         if length is None:
@@ -456,19 +399,14 @@ def gen_spike_task(length=None, ts_num=1, lan='en'):
             spike_type_zh = '向上' if spike_type == 'up' else '向下'
             if lan == 'en':
                 spike_type_zh = 'upward' if spike_type == 'up' else 'downward'
-            output_text = f'该时序中存在突刺，突刺在第 {spike_point + 1} 个点，方向为{spike_type_zh}。'
-            if lan == 'en':
-                output_text = f'There is a spike in this time series, the spike is at point {spike_point + 1}, and the direction is {spike_type_zh}.'
             answer = {
                 "has_spike": True,
                 "spike_points": [spike_point + 1]  # 从1开始计数
             }
         else:
             input_text = f'已知有一条长度为 {length} 的时间序列<ts><ts/>，请回答以下问题。请问该时间序列中是否存在突刺？如果存在，突刺在第几个点？'
-            output_text = f'该时序中不存在突刺。'
             if lan == 'en':
                 input_text = f'Given a time series of length {length} <ts><ts/>, please answer the following question. Does the time series have spikes? If so, at which points?'
-                output_text = f'There is no spike in this time series.'
             answer = {
                 "has_spike": False,
                 "spike_points": []
@@ -477,7 +415,6 @@ def gen_spike_task(length=None, ts_num=1, lan='en'):
             'question': input_text,
             'answer': answer,
             'input': input_text + input_format,
-            'output': output_text,
             'timeseries': func.tolist(),
         }
     else :
@@ -519,9 +456,6 @@ def gen_spike_task(length=None, ts_num=1, lan='en'):
             input_text += ', '.join([f'Time series {i+1} is a time series of length {length} <ts><ts/>' for i in range(ts_num)]) + f'. Please answer in order whether each time series has spikes? If so, at which points? And answer the direction of the spike.'
             input_format = f'The answer format is: There is a spike in time series i, the spike is at point k, and the direction is upward/downward. / There is no spike in time series i.\nDo not consider the specific magnitude of the spike, just answer the spike information.'
         answer = {}
-        output_text = f'依次对各时序分析如下：\n'
-        if lan == 'en':
-            output_text = f'The analysis of each time series is as follows:\n'
         for t in range(ts_num):
             if spike_points_list[t] is not None:
                 answer[f'ts_{t+1}'] = {
@@ -529,30 +463,18 @@ def gen_spike_task(length=None, ts_num=1, lan='en'):
                     "spike_points": [spike_points_list[t]]
                 }
                 spike_type_zh = spike_zh[f'ts_{t+1}']
-                output_text += f'时间序列{t+1}中存在突刺，突刺在第 {spike_points_list[t]} 个点，方向为{spike_type_zh}。\n'
-                if lan == 'en':
-                    output_text += f'There is a spike in time series {t+1}, the spike is at point {spike_points_list[t]}, and the direction is {spike_type_zh}.\n'
             else:
                 answer[f'ts_{t+1}'] = {
                     "has_spike": False,
                     "spike_points": []
                 }
-                output_text += f'时间序列{t+1}中不存在突刺。\n'
-                if lan == 'en':
-                    output_text += f'There is no spike in time series {t+1}.\n'
         return {
             'question': input_text,
             'answer': answer,
             'input': input_text + input_format,
-            'output': output_text,
             'timeseries': [ts.tolist() for ts in ts_list],
         }
     
-# 测试上述函数
-qa_example = gen_spike_task(length=200, ts_num=random.choices([1, -1], [0.5, 0.5])[0])
-print(qa_example['input'])
-print(qa_example['output'])
-visual_func(200, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])  # 可视化生成的时间序列数据
 uni_spike_task = []
 multi_spike_task = []
 for i in range(100):
@@ -562,11 +484,8 @@ import json
 json.dump(uni_spike_task, open('datasets/uni_spike_task.json', 'w'), ensure_ascii=False, indent=4)
 json.dump(multi_spike_task, open('datasets/multi_spike_task.json', 'w'), ensure_ascii=False, indent=4)
 
-# %%
+
 def gen_compare(length=None, lan='en'):
-    #两条时间序列的任务，其中一条为模板时序，一条为观察时序
-    #比较两条时间序列的异同（观察时序是否存在明显的和模板时序的不同）
-    #生成参考gen_double_task， 输入、时序都与其一致。但在返回时使用更易于解析的结构化answer: {"has_difference": bool, "differences_interval": [start, end]}
     if length is None:
         length = random.choice([64, 128, 256, 336, 512])
     ts_factor = np.random.uniform(1, 300)
@@ -609,11 +528,9 @@ def gen_compare(length=None, lan='en'):
         func2 = np.round(func2, 3)
         input_text = f'已知有两条长度为 {length} 的时间序列，时间序列A为<ts><ts/>，时间序列B为<ts><ts/>。请回答以下问题。请问时间序列B中是否存在明显的和时间序列A不同的地方？如果存在，请指出不同的区间是从第几个点到第几个点？'
         input_format = f'回答格式为：时间序列B中存在明显的和时间序列A不同的地方，不同的区间是从第 k 个点到第 m 个点。/ 时间序列B中不存在明显的和时间序列A不同的地方。'
-        output_text = f'时间序列B中存在明显的和时间序列A不同的地方，不同的区间是从第 {change_start + 1} 个点到第 {change_end + 1} 个点。'
         if lan == 'en':
             input_text = f'Given two time series of length {length}, time series A is <ts><ts/>, and time series B is <ts><ts/>. Please answer the following question. Does time series B have obvious differences from time series A? If so, please indicate the interval of difference from which point to which point?'
             input_format = f'The answer format is: There are obvious differences in time series B from time series A, and the interval of difference is from the k-th point to the m-th point. / There are no obvious differences in time series B from time series A.'
-            output_text = f'There are obvious differences in time series B from time series A, and the interval of difference is from point {change_start + 1} to point {change_end + 1}.'
         answer = {
             "has_difference": True,
             "differences_interval": [change_start + 1, change_end + 1]  # 从1开始计数
@@ -621,32 +538,26 @@ def gen_compare(length=None, lan='en'):
     else:
         input_text = f'已知有两条长度为 {length} 的时间序列，时间序列A为<ts><ts/>，时间序列B为<ts><ts/>。请回答以下问题。请问时间序列B中是否存在明显的和时间序列A不同的地方？如果存在，请指出不同的区间是从第几个点到第几个点？'
         input_format = f'回答格式为：时间序列B中存在明显的和时间序列A不同的地方，不同的区间是从第 k 个点到第 m 个点。/ 时间序列B中不存在明显的和时间序列A不同的地方。'
-        output_text = f'时间序列B中不存在明显的和时间序列A不同的地方。'
         if lan == 'en':
             input_text = f'Given two time series of length {length}, time series A is <ts><ts/>, and time series B is <ts><ts/>. Please answer the following question. Does time series B have obvious differences from time series A? If so, please indicate the interval of difference from which point to which point?'
             input_format = f'The answer format is: There are obvious differences in time series B from time series A, and the interval of difference is from the k-th point to the m-th point. / There are no obvious differences in time series B from time series A.'
-            output_text = f'There are no obvious differences in time series B from time series A.'
         answer = {
             "has_difference": False,
             "differences_interval": []
         }
     return {
-        'question': input_text,
+        'question': input_text + input_format,
         'answer': answer,
         'input': input_text + input_format,
-        'output': output_text,
         'timeseries': [func1.tolist(), func2.tolist()],
     }
-qa_example = gen_compare(length=200)
-print(qa_example['input'])
-print(qa_example['output'])
-visual_timeseries(len(qa_example['timeseries'][0]), [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])
+
 double_check_task = []
 for i in range(1,100):
     double_check_task.append(gen_compare())
 json.dump(double_check_task,open('datasets/double_check_task_eval.json','w'), ensure_ascii=False, indent=4)
 
-# %%
+
 def gen_segment_task(length=None, lan='en'):
     if length is None:
         length = random.choice([64, 128, 256, 336, 512])
@@ -754,11 +665,9 @@ def gen_segment_task(length=None, lan='en'):
     ts = np.round(ts, 3)
     input_text = f'已知有一条长度为 {length} 的时间序列<ts><ts/>，请回答以下问题。请问该时间序列中趋势变化点分别在第几个点？请依次列出所有的变化点（如果有多个变化点，请按从小到大的顺序列出）。'
     input_format = f'回答格式为：该时序存在 k 个趋势变化点，变化点分别为第 i1, i2, ..., ik 个点。/ 该时序整体趋势一致，不存在趋势变化点。不需要考虑具体趋势类型。只回答格式内容。'
-    output_text = f'该时序存在 {len(change_idx_list)} 个趋势变化点，变化点分别为第 {", ".join(str(idx + 1) for idx in change_idx_list)} 个点。' if len(change_idx_list) > 0 else '该时序整体趋势一致，不存在趋势变化点。'
     if lan == 'en':
         input_text = f'Given a time series of length {length} <ts><ts/>, please answer the following question. At which points are the trend change points in the time series? Please list all the change points in order (if there are multiple change points, please list them in ascending order).'
         input_format = f'The answer format is: There are k trend change points in this time series, and the change points are at points i1, i2, ..., ik. / The overall trend in this time series is stable, and there are no trend change points. You do not need to consider the specific trend type. Just answer the format content.'
-        output_text = f'There are {len(change_idx_list)} trend change points in this time series, and the change points are at points {", ".join(str(idx + 1) for idx in change_idx_list)}.' if len(change_idx_list) > 0 else 'The overall trend in this time series is stable, and there are no trend change points.'
     answer = {}
     if len(change_idx_list) > 0:
         answer = {
@@ -773,22 +682,17 @@ def gen_segment_task(length=None, lan='en'):
         'answer': answer,
         'timeseries': ts.tolist(),
         'input': input_text + input_format,
-        'output': output_text,
         'meta': {
             'segment_trend_list': [(idx + 1, trend_desc[trend]) for idx, trend in segment_trend_list]
         }
     }
-qa_example = gen_segment_task(length=200)
-print(qa_example['input'])
-print(qa_example['output'])
-visual_timeseries(200, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])
 data = []
 for i in range(100):
     qa_example = gen_segment_task(length=random.randint(196, 336))
     data.append(qa_example)
 json.dump(data, open('datasets/segment_eval.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
 
-# %%
+
 def gen_relative_trend(length=None, lan='en'):
     if length is None:
         length = random.choice([64, 128, 256, 336, 512])
@@ -893,7 +797,6 @@ def gen_relative_trend(length=None, lan='en'):
     }[trend_type1],
         "relative_trend": relative_trend
     }
-    output_text = f'第一段趋势是 {answer["first_trend"]}，第二段趋势相较于第一段趋势是 {answer["relative_trend"]}。'
     if lan == 'en':
         answer = {
             "first_trend": {
@@ -903,32 +806,24 @@ def gen_relative_trend(length=None, lan='en'):
         }[trend_type1],
             "relative_trend": relative_trend
         }
-        output_text = f'The first trend is {answer["first_trend"]}, and the second trend compared to the first trend is {answer["relative_trend"]}.'
     return {
         'question': input_text,
         'answer': answer,
         'timeseries': ts.tolist(),
         'input': input_text + input_format,
-        'output': output_text,
         'meta': {
             'change_point': change_idx + 1,
             'trend_types': (trend_type1, trend_type2),
             'alphas': (alpha1, alpha2)
         }
     }
-qa_example = gen_relative_trend(length=300)
-print(qa_example['input'])
-print(qa_example['output'])
-print(type(qa_example['timeseries']))
-print(qa_example['meta'])
-visual_func(300, [i for i in qa_example['timeseries']] if type(qa_example['timeseries'][0]) is list else [qa_example['timeseries']])
 
 relative_trend=[]
 for i in range(100):
     relative_trend.append(gen_relative_trend())
 json.dump(relative_trend, open('datasets/relative_eval.json', 'w'), ensure_ascii=False, indent=4)
 
-# %%
+
 def multi_anomaly_detection(length=None, lan='en'):
     if length == None:
         length = random.randint(128, 512)
@@ -958,7 +853,6 @@ def multi_anomaly_detection(length=None, lan='en'):
             ts_mean = np.random.uniform(-0.3, 0.3)
             ts_factor = np.random.uniform(1, 300)
             ts = (ts_mean + ts) * ts_factor
-            # 去除stike的均值
             ts_base_mean = (ts_mean + base.mean()) * ts_factor
             ts_list.append(ts)
             if lan=='zh':
@@ -1030,36 +924,19 @@ def multi_anomaly_detection(length=None, lan='en'):
                 ts_text_list.append(f'Time series {i+1} has a significant platform {anomal} in this interval, with the value changing from {ts_base_mean:.2f} to {ts[end_idx]:.2f}. According to the relevant information "Time series {i+1}: {anomal_info} normal is abnormal", which is inconsistent with the platform {anomal} of this time series, it is judged that time series {i+1} is still in a normal state.')
                 rule_text += f'- Series {i+1}: {anomal_info} normal is abnormal\n'
     input_text += '。\n' + rule_text
-    output_text = f'根据相关信息，时序的异常判断如下：\n'
-    if lan == 'en':
-        output_text = f'Based on the relevant information, the anomaly judgment for the time series is as follows:\n'
-    output_text += '\n'.join(ts_text_list)
-    # return {
-    #     'question': input_text,
-    #     'answer': answer,
-    #     'timeseries': [ts.tolist() for ts in ts_list]
-    # }
     return {
         'input': input_text,
-        'output': output_text,
         'answer': answer,
         'question': input_text,
         'timeseries': [ts.tolist() for ts in ts_list]
     }
-# multi_anomaly_detection_task = []
-# for i in range(100):
-#     multi_anomaly_detection_task.append(multi_anomaly_detection())
-# json.dump(multi_anomaly_detection_task, open('datasets/multi_anomaly_detection_task_eval.json', 'w'), ensure_ascii=False, indent=4)
-qa_example = multi_anomaly_detection(length=200)
-print(qa_example['output'])
-visual_func(200, [i for i in qa_example['timeseries']]) 
 data = []
 for i in range(100):
     qa_example = multi_anomaly_detection(length=random.randint(196, 336))
     data.append(qa_example)
 json.dump(data, open('datasets/anomaly_detection_eval.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
 
-# %%
+
 
 def multi_anomaly_rca(length=None, anomal_type='random', lan='en'):
     if length == None:
@@ -1196,15 +1073,6 @@ def multi_anomaly_rca(length=None, anomal_type='random', lan='en'):
 
         start_idx_list = random.sample(range(0, length - anomaly_length - 1), anomal_num)
         start_idx_list.sort()
-        output_text = f'出现异常的时间序列序号为：'
-        output_text += ', '.join([f'时序{i+1}' for i in sorted(anomal_index)]) + '。\n'
-        output_text += f'根据异常发生时间的先后关系可知传播路径为: ' + ' -> '.join([f'时序{rank_list[i]+1}' for i in range(anomal_num)]) + '。\n'
-        output_text += f'可知异常根因为 时间序列{answer["root_cause"]}。'
-        if lan == 'en':
-            output_text = f'The serial numbers of the time series with anomalies are: '
-            output_text += ', '.join([f'Time Series {i+1}' for i in sorted(anomal_index)]) + '.\n'
-            output_text += f'According to the precedence of anomaly occurrence, the propagation path is: ' + ' -> '.join([f'Time Series {rank_list[i]+1}' for i in range(anomal_num)]) + '.\n'
-            output_text += f'The root cause of the anomaly is Time Series {answer["root_cause"]}.'
         for i in range(anomal_num):
             start_idx = start_idx_list[i]
             end_idx = start_idx + anomaly_length - 1
@@ -1262,37 +1130,21 @@ def multi_anomaly_rca(length=None, anomal_type='random', lan='en'):
                     if rank_list.index(i) == 0:
                         rca_text += f'Time series {i+1} exhibited anomalies from point {start_idx+1} to point {end_idx+1}, so the anomalies in time series {i+1} may be the root cause of the anomalies.'
     input_text += '。\n' + rule_text
-    #output_text = f'根据相关信息，时序的异常判断如下：\n'
-    #output_text += '\n'.join(ts_text_list)
-    #output_text += '\n' + rca_text + '\n' + rca_summary if anomal_type == 'different_interval' else '' 
-    #output_text += rca_link
-
     return {
         'question': input_text,
         'answer': answer,
         'input': input_text + input_format,
-        'output': output_text,
-        'timeseries': [ts.tolist() for ts in ts_list]
-    }
-    return {
-        'input': input_text,
-        'output': output_text,
         'timeseries': [ts.tolist() for ts in ts_list]
     }
 
-qa_example = multi_anomaly_rca(length=200, anomal_type='different_interval')
-print(qa_example['input'])
-print(qa_example['output'])
-print(qa_example['answer'])
-visual_func(200, [i for i in qa_example['timeseries']])
 
-# %%
+
 multi_anomaly_rca_task = []
 for i in range(100):
     multi_anomaly_rca_task.append(multi_anomaly_rca(length=None, anomal_type='different_interval'))
 json.dump(multi_anomaly_rca_task, open('datasets/root_cause_analysis.json', 'w'), ensure_ascii=False, indent=4)
 
-# %%
+
 def gen_describe_task(length=None, question_type='random', ts_num=None, lan='en'):
     if length == None:
         length = random.randint(28, 512)
@@ -1382,20 +1234,8 @@ def gen_describe_task(length=None, question_type='random', ts_num=None, lan='en'
             input_text += ', '.join([f'Time series {i+1} is a time series of length {length}:<ts><ts/>' for i in range(ts_num)]) + f'. Perform trend identification for each time series. If there are significant trend change points in the time series, please indicate the position of the change points and explain the trend changes before and after them. (Since the source of the anomalies is consistent, the change point coordinates of the time series with anomalies are the same.) The basic trends you need to identify are: increasing, decreasing, stable. The trends that indicate changes are: significant acceleration/deceleration of increase or decrease, interval oscillation, platform increase or decrease, significant periodic changes.\nIn your specific answer, please follow the format:\nFirst determine whether there are trend change points. If not, explain the overall trend. If there are, first explain the position of the change points, and then analyze in detail the specific trends of each segment formed by the change points in each time series.\nPlease note that the description of trends needs to include numerical information, such as the rate of increase or decrease, in order to indicate whether there is acceleration, deceleration, trend reversal, etc.\nWhen describing each time series, first point out which points the current segment is from and to, then explain the type of trend in that segment (stable, increasing, decreasing, and determine whether the increase or decrease is accelerating, decelerating, or sudden (changing from deceleration to acceleration or from acceleration to deceleration)), and finally provide numerical information.\nPlease ensure the professionalism and systematicity of your description.'
             input_format = f'First determine whether there are trend change points in each time series. If not, explain the overall trend. If there are, first explain the position of the change points. The format is: According to relevant information, all time series have trend changes at points i1, i2, i3,,, / The above time series do not have significant trend changes.'
             input_format += f'If there are change points, analyze what each segment of each time series is trending in turn. The format is: The trends of each segment of Time Series i are: xxx, yyy,,,, (using specified trend terms) / Otherwise answer the overall trend of each time series in turn. The format is: The overall trend of Time Series i is: xxx.'
-        output_text = ''
         ts_desc_list = []
         ts_list = []
-        output_text = ''
-        if ts_change_num > 0:
-            if lan=='zh':
-                output_text += f'根据相关信息， 各时序在第 ' + ', '.join([str(idx + 1) for idx in change_idx_list]) + ' 个时间点均存在趋势变化。\n'
-            if lan=='en':
-                output_text += f'According to relevant information, all time series have trend changes at points ' + ', '.join([str(idx + 1) for idx in change_idx_list]) + '.\n'
-        else :
-            if lan=='zh':
-                output_text += f'上述时序均不存在明显的趋势变化\n'
-            if lan=='en':
-                output_text += f'The above time series do not have significant trend changes.\n'
         answer = {}
         for ts_i in range(ts_num):
             segment_trends = []
@@ -1424,13 +1264,8 @@ def gen_describe_task(length=None, question_type='random', ts_num=None, lan='en'
                 answer[ts_i].append(trend)
                 ts_desc_list.append(ts_desc)
                 ts_list.append(ts)
-                output_text += ts_desc + '\n'
                 continue
             else :
-                if lan=='zh':
-                    output_text += f'时间序列{ts_i+1}的每段趋势依次为: ' 
-                if lan=='en':
-                    output_text += f'The trends of each segment of Time Series {ts_i+1} are: '
                 ts_desc = ''
             for seg in range(ts_change_num + 1):
                 trend = random.choices(trend_types, trend_weights)[0]
@@ -1640,10 +1475,6 @@ def gen_describe_task(length=None, question_type='random', ts_num=None, lan='en'
                 # if ts_desc[-1] != '\n':
                 #     ts_desc += '\n'
             ts_desc_list.append(ts_desc)
-            if ts_change_num > 0 :
-                output_text += ', '.join(ts_descs)
-                output_text = output_text.strip()
-                output_text += '。\n'
         timeseries = [ts.tolist() for ts in ts_list]
         # return {
         #     'question' : input_text,
@@ -1654,22 +1485,14 @@ def gen_describe_task(length=None, question_type='random', ts_num=None, lan='en'
             'question' : input_text,
             'answer' : answer,
             "input": input_text+input_format,
-            "output": output_text,
             "timeseries": timeseries
         }
-# 测试上述函数
-qa_example = gen_describe_task(length=200, question_type='unify', ts_num=3, lan='en')
-plot_ts = qa_example['timeseries']
-print(qa_example['input'])
-print(qa_example['output'])
-visual_func(200, [i for i in plot_ts] if type(plot_ts[0]) is list else [plot_ts])  # 可视化生成的时间序列数据
-import json
 multi_change_trend_task = []
 for i in range(100):
-    multi_change_trend_task.append(gen_multi_change_trend_task(length=None))
+    multi_change_trend_task.append(gen_describe_task(length=None))
 json.dump(multi_change_trend_task, open('datasets/describe_eval.json', 'w'), ensure_ascii=False, indent=4)
 
-# %%
+
 
 
 

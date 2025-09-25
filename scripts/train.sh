@@ -1,0 +1,29 @@
+DEEPSPEED_TIMEOUT=120 deepspeed --num_gpus 8 --master_port=19901 src/train.py \
+    --deepspeed scripts/ds_config_2_offload.json \
+    --stage sft \
+    --model_name_or_path "$MODEL_NAME_OR_PATH"\ # Specify your base model path
+    --dataset "demo_dataset" \
+    --interleave_probs "1" \
+    --do_train \
+    --mix_strategy "interleave_over" \
+    --template "chatts"  \
+    --finetuning_type full \
+    --output_dir "$OUTPUT_DIR" \  # Give a specific output directory
+    --overwrite_output_dir \
+    --trust_remote_code True \
+    --report_to "none" \
+    --per_device_train_batch_size 1 \
+    --gradient_accumulation_steps 32 \
+    --lr_scheduler_type cosine \
+    --logging_steps 1 \
+    --save_steps 300 \
+    --learning_rate 1e-5 \
+    --warmup_ratio 0.02 \
+    --num_train_epochs 0 \
+    --max_steps 600 \
+    --plot_loss \
+    --fp16 \
+    --save_only_model \
+    --save_safetensors False \
+    --preprocessing_num_workers 96 \
+    --cutoff_len 9000

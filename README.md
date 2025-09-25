@@ -29,7 +29,7 @@ Experimental results demonstrate that TimeSense achieves state-of-the-art perfor
 
 This repository provides a complete implementation of TimeSense, including:
 
-- **Model Training**: Complete training pipeline and scripts
+- **Model Training**: Complete training pipeline and scripts (modified based on [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory))
 - **Model Architecture**: TimeSense framework implementation with Temporal Sense module
 - **Evaluation Data Generation**: Tools and scripts for generating evaluation datasets
 - **EvalTS Benchmark**: Comprehensive evaluation dataset with 10 diverse tasks
@@ -62,6 +62,26 @@ This repository provides a complete implementation of TimeSense, including:
 cd TimeSense
 pip install -r requirements.txt
 ```
+
+### Model Setup
+
+TimeSense is built upon [Qwen2.5-14B-Instruct](https://huggingface.co/Qwen/Qwen2.5-14B-Instruct). To use the TimeSense model:
+
+1. **Download the base model**:
+   ```bash
+   # Download Qwen2.5-14B-Instruct from Hugging Face
+   git lfs install
+   git clone https://huggingface.co/Qwen/Qwen2.5-14B-Instruct
+   ```
+
+2. **Replace model files**:
+   ```bash
+   # Replace the model files with TimeSense implementation
+   cp -r models/* Qwen2.5-14B-Instruct/
+   ```
+
+3. **Training** (optional):
+   Our training code is modified based on [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory). Refer to this repository for more details on the training process and configuration.
 
 ## 📈 EvalTS Benchmark
 
